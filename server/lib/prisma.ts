@@ -3,6 +3,13 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
+export const dbUtils = {
+  hashPassword: (password: string) => bcrypt.hashSync(password, 10),
+  comparePassword: (password: string, hash: string) => bcrypt.compareSync(password, hash),
+};
+
+export default prisma;
+
 export async function initializeDatabase() {
   console.log("🔍 Checking if default users exist...");
 

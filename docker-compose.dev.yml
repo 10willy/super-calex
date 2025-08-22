@@ -1,0 +1,116 @@
+# Docker Compose pour CALEX'OPTIC - Configuration Développement
+version: '3.8'
+
+services:
+  # ==========================================
+  # Application CALEX'OPTIC (Développement)
+  # ==========================================
+  app-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: calex-app-dev
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=mysql://calex_user:calex_dev_password@db-dev:3306/calex_optic_dev
+      - PORT=8080
+      - VITE_HMR_PORT=8080
+    depends_on:
+      - db-dev
+    networks:
+      - calex-dev-network
+    volumes:
+      # Monter le code source pour hot reload
+      - .:/app
+      - /app/node_modules
+      # Volume pour les uploads en développement
+      - dev-uploads:/app/uploads
+    command: ["npm", "run", "dev"]
+
+  # ==========================================
+  # Base de données MySQL (Développement)
+  # ==========================================
+  db-dev:
+    image: mysql:8.0
+    container_name: calex-mysql-dev
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_dev_password
+      - MYSQL_DATABASE=calex_optic_dev
+      - MYSQL_USER=calex_user
+      - MYSQL_PASSWORD=calex_dev_password
+      - MYSQL_CHARSET=utf8mb4
+      - MYSQL_COLLATION=utf8mb4_unicode_ci
+    ports:
+      - "3307:3306" # Port différent pour éviter les conflits
+    volumes:
+      # Volume persistant pour les données de développement
+      - mysql-dev-data:/var/lib/mysql
+      # Configuration MySQL allégée pour le développement
+      - ./docker/mysql/dev.cnf:/etc/mysql/conf.d/dev.cnf:ro
+    networks:
+      - calex-dev-network
+    command: 
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --sql_mode=STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO
+      - --innodb-buffer-pool-size=128M # Optimisé pour le développement
+
+  # ==========================================
+  # phpMyAdmin (Optionnel pour le développement)
+  # ==========================================
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: calex-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      - PMA_HOST=db-dev
+      - PMA_USER=calex_user
+      - PMA_PASSWORD=calex_dev_password
+      - PMA_ARBITRARY=1
+    depends_on:
+      - db-dev
+    networks:
+      - calex-dev-network
+    profiles:
+      - admin
+
+  # ==========================================
+  # MailHog (Serveur de mail de test)
+  # ==========================================
+  mailhog:
+    image: mailhog/mailhog
+    container_name: calex-mailhog
+    restart: unless-stopped
+    ports:
+      - "8025:8025" # Interface web
+      - "1025:1025" # SMTP
+    networks:
+      - calex-dev-network
+    profiles:
+      - mail
+
+# ==========================================
+# Réseaux de développement
+# ==========================================
+networks:
+  calex-dev-network:
+    driver: bridge
+
+# ==========================================
+# Volumes de développement
+# ==========================================
+volumes:
+  # Données MySQL de développement
+  mysql-dev-data:
+    driver: local
+
+  # Uploads de développement
+  dev-uploads:
+    driver: local

@@ -1,0 +1,51 @@
+{
+  "header": {
+    "companyName": "CALEX'OPTIC",
+    "address": "Face Ecole de Police",
+    "phone": "696150429",
+    "city": "Yaoundé, Cameroun",
+    "email": "contact@calexoptic.com"
+  },
+  "footer": {
+    "text": "Face Ecole de Police - Yaoundé",
+    "phone": "696150429",
+    "website": "www.calexoptic.cm"
+  },
+  "styling": {
+    "primaryColor": "#1e40af",
+    "secondaryColor": "#64748b",
+    "accentColor": "#059669",
+    "fontSize": {
+      "title": "18px",
+      "subtitle": "14px",
+      "body": "12px",
+      "small": "10px"
+    },
+    "spacing": {
+      "header": "20px",
+      "section": "15px",
+      "line": "8px"
+    }
+  },
+  "templates": {
+    "prescription": {
+      "title": "Prescription Optique",
+      "showLogo": true,
+      "showPatientInfo": true,
+      "showPrescriptionDetails": true,
+      "showDoctorSignature": true
+    },
+    "invoice": {
+      "title": "Facture",
+      "showLogo": true,
+      "showPaymentDetails": true,
+      "showTerms": true
+    },
+    "lensOrder": {
+      "title": "Bon de Commande Verres",
+      "showLogo": true,
+      "showSupplierInfo": true,
+      "showTechnicalSpecs": true
+    }
+  }
+}

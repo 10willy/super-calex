@@ -1,0 +1,611 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  firstName String   @map("first_name")
+  lastName  String   @map("last_name")
+  password  String   @map("password") // Hashed password
+  role      UserRole
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  prospects           Prospect[]
+  consultations       Consultation[]
+  lensOrders          LensOrder[]           @relation("TechnicianOrders")
+  patients            Patient[]             @relation("PatientSalesRep")
+  salesActivities     SalesActivity[]
+  revenueAttributions RevenueAttribution[]
+  prospectConversions ProspectConversion[]
+  performances        CommercialPerformance[]
+  workflowStepsPerformed PatientWorkflowStep[] @relation("WorkflowPerformer")
+
+  @@map("users")
+}
+
+model Patient {
+  id           String    @id @default(cuid())
+  firstName    String    @map("first_name")
+  lastName     String    @map("last_name")
+  email        String?
+  phone        String
+  dateOfBirth  DateTime? @map("date_of_birth")
+  age          Int?
+  address      String?
+  city         String
+  neighborhood String?
+  isInsured    Boolean   @default(false) @map("is_insured")
+
+  // Prospect conversion fields
+  prospectId        String?           @map("prospect_id") // Original prospect ID if converted
+  salesRepId        String?           @map("sales_rep_id") // Sales rep who converted prospect
+  conversionDate    DateTime?         @map("conversion_date") // When prospect became patient
+  acquisitionSource AcquisitionSource @default(DIRECT) @map("acquisition_source")
+  company           String?           // Company from prospect data
+  observations      String?           @db.Text // Observations from prospect
+
+  // Customer lifecycle fields
+  customerLifetimeValue Decimal? @map("customer_lifetime_value") @db.Decimal(10, 2)
+  totalRevenue         Decimal? @map("total_revenue") @db.Decimal(10, 2)
+  lastVisitDate        DateTime? @map("last_visit_date")
+  isActive             Boolean   @default(true) @map("is_active")
+
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  insuranceInfo       InsuranceInfo?
+  consultations       Consultation[]
+  payments            Payment[]
+  insuranceClaims     InsuranceClaim[]
+  salesRep            User?              @relation("PatientSalesRep", fields: [salesRepId], references: [id])
+  revenueAttributions RevenueAttribution[]
+  prospectConversions ProspectConversion[]
+  workflowSteps       PatientWorkflowStep[]
+
+  @@map("patients")
+}
+
+model PatientWorkflowStep {
+  id          String                @id @default(cuid())
+  patientId   String                @map("patient_id")
+  step        WorkflowStepType      @map("step")
+  status      PatientWorkflowStatus @default(PENDING)
+  notes       String?              @db.Text
+  metadata    Json?                // Additional data for each step
+  performedBy String?              @map("performed_by") // User who performed this step
+  startedAt   DateTime             @default(now()) @map("started_at")
+  completedAt DateTime?            @map("completed_at")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  // Relations
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  performer User? @relation("WorkflowPerformer", fields: [performedBy], references: [id])
+
+  @@map("patient_workflow_steps")
+}
+
+model InsuranceInfo {
+  id                   String    @id @default(cuid())
+  patientId            String    @unique @map("patient_id")
+  company              String
+  employerCompany      String?   @map("employer_company") // Société de l'assuré
+  policyNumber         String?   @map("policy_number")
+  membershipNumber     String    @map("membership_number")
+  principalInsuredName String    @map("principal_insured_name")
+  expiryDate           DateTime? @map("expiry_date")
+  coverageDetails      String?   @map("coverage_details")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("insurance_info")
+}
+
+model Prospect {
+  id              String          @id @default(cuid())
+  clientName      String          @map("client_name")
+  commercialId    String          @map("commercial_id")
+  company         String?
+  insurance       String?
+  appointmentDate DateTime        @map("appointment_date")
+  phone           String
+  email           String?
+  address         String?
+  city            String?
+  observations    String?         @db.Text
+  status          ProspectStatus  @default(SCHEDULED)
+  estimatedValue  Decimal?        @map("estimated_value") @db.Decimal(10, 2)
+  followUpRequired Boolean        @default(false) @map("follow_up_required")
+  lastContactDate DateTime?       @map("last_contact_date")
+
+  // Conversion tracking
+  isConverted     Boolean         @default(false) @map("is_converted")
+  convertedPatientId String?      @map("converted_patient_id")
+  conversionDate  DateTime?       @map("conversion_date")
+
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  commercial         User                 @relation(fields: [commercialId], references: [id])
+  salesActivities    SalesActivity[]
+  revenueAttributions RevenueAttribution[]
+  conversion         ProspectConversion?
+  orderTracking      OrderTracking?
+
+  @@map("prospects")
+}
+
+model Consultation {
+  id           String             @id @default(cuid())
+  patientId    String             @map("patient_id")
+  doctorId     String             @map("doctor_id")
+  date         DateTime
+  medicalNotes String             @map("medical_notes") @db.Text
+  status       ConsultationStatus @default(SCHEDULED)
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  // Relations
+  patient             Patient              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor              User                 @relation(fields: [doctorId], references: [id])
+  prescription        Prescription?
+  exams               Exam[]
+  insuranceClaims     InsuranceClaim[]
+  revenueAttributions RevenueAttribution[]
+  prospectConversions ProspectConversion[]
+
+  @@map("consultations")
+}
+
+model Prescription {
+  id             String   @id @default(cuid())
+  consultationId String   @unique @map("consultation_id")
+  
+  // Right Eye Data
+  rightSphere    Decimal? @map("right_sphere") @db.Decimal(4, 2)
+  rightCylinder  Decimal? @map("right_cylinder") @db.Decimal(4, 2)
+  rightAxis      Int?     @map("right_axis")
+  rightAddition  Decimal? @map("right_addition") @db.Decimal(4, 2)
+  rightPrism     Decimal? @map("right_prism") @db.Decimal(4, 2)
+  rightBase      String?  @map("right_base")
+  
+  // Left Eye Data
+  leftSphere     Decimal? @map("left_sphere") @db.Decimal(4, 2)
+  leftCylinder   Decimal? @map("left_cylinder") @db.Decimal(4, 2)
+  leftAxis       Int?     @map("left_axis")
+  leftAddition   Decimal? @map("left_addition") @db.Decimal(4, 2)
+  leftPrism      Decimal? @map("left_prism") @db.Decimal(4, 2)
+  leftBase       String?  @map("left_base")
+  
+  frameType      String?  @map("frame_type")
+  lensType       String?  @map("lens_type")
+  specialNotes   String?  @map("special_notes") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  // Relations
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  lensOrders   LensOrder[]
+
+  @@map("prescriptions")
+}
+
+model Exam {
+  id             String     @id @default(cuid())
+  consultationId String     @map("consultation_id")
+  type           String
+  description    String     @db.Text
+  cost           Decimal    @db.Decimal(10, 2)
+  status         ExamStatus @default(ORDERED)
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  // Relations
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@map("exams")
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  patientId       String        @map("patient_id")
+  amount          Decimal       @db.Decimal(10, 2)
+  amountPaid      Decimal       @default(0) @map("amount_paid") @db.Decimal(10, 2)
+  remainingAmount Decimal       @map("remaining_amount") @db.Decimal(10, 2)
+  type            PaymentType
+  status          PaymentStatus @default(PENDING)
+  receiptUrl      String?       @map("receipt_url")
+  paymentDate     DateTime?     @map("payment_date")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  // Relations
+  patient             Patient              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  revenueAttributions RevenueAttribution[]
+  prospectConversions ProspectConversion[]
+
+  @@map("payments")
+}
+
+model InsuranceClaim {
+  id               String              @id @default(cuid())
+  patientId        String              @map("patient_id")
+  consultationId   String              @map("consultation_id")
+  proformaUrl      String              @map("proforma_url")
+  coverageAmount   Decimal?            @map("coverage_amount") @db.Decimal(10, 2)
+  approvalNumber   String?             @map("approval_number")
+  status           InsuranceClaimStatus @default(SUBMITTED)
+  submittedDate    DateTime            @default(now()) @map("submitted_date")
+  processedDate    DateTime?           @map("processed_date")
+  notes            String?             @db.Text
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  // Relations
+  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@map("insurance_claims")
+}
+
+model Supplier {
+  id          String    @id @default(cuid())
+  name        String  @unique
+  contact     String?
+  email       String?
+  phone       String?
+  address     String?   @db.Text
+  specialties Json?
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  lensOrders LensOrder[]
+
+  @@map("suppliers")
+}
+
+model LensOrder {
+  id               String           @id @default(cuid())
+  prescriptionId   String           @map("prescription_id")
+  supplierId       String           @map("supplier_id")
+  orderDate        DateTime         @map("order_date")
+  expectedDelivery DateTime?        @map("expected_delivery")
+  receivedDate     DateTime?        @map("received_date")
+  cost             Decimal          @db.Decimal(10, 2)
+  status           LensOrderStatus  @default(ORDERED)
+  trackingNumber   String?          @map("tracking_number")
+  notes            String?          @db.Text
+  technicianId     String?          @map("technician_id")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  supplier     Supplier     @relation(fields: [supplierId], references: [id])
+  technician   User?        @relation("TechnicianOrders", fields: [technicianId], references: [id])
+
+  @@map("lens_orders")
+}
+
+model SalesActivity {
+  id              String         @id @default(cuid())
+  salesRepId      String         @map("sales_rep_id")
+  prospectId      String?        @map("prospect_id")
+  activityType    ActivityType
+  description     String         @db.Text
+  duration        Int?           // in minutes
+  outcome         ActivityOutcome
+  nextAction      String?        @map("next_action") @db.Text
+  scheduledDate   DateTime?      @map("scheduled_date")
+  completedDate   DateTime       @map("completed_date")
+  revenue         Decimal?       @db.Decimal(10, 2)
+  notes           String?        @db.Text
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  // Relations
+  salesRep            User                 @relation(fields: [salesRepId], references: [id])
+  prospect            Prospect?            @relation(fields: [prospectId], references: [id])
+  revenueAttributions RevenueAttribution[]
+
+  @@map("sales_activities")
+}
+
+model RevenueAttribution {
+  id                    String               @id @default(cuid())
+  salesActivityId       String?              @map("sales_activity_id")
+  prospectId            String?              @map("prospect_id")
+  patientId             String?              @map("patient_id")
+  consultationId        String?              @map("consultation_id")
+  paymentId             String               @map("payment_id")
+  salesRepId            String               @map("sales_rep_id")
+  attributionPercentage Decimal              @map("attribution_percentage") @db.Decimal(5, 2) // 0-100
+  attributedAmount      Decimal              @map("attributed_amount") @db.Decimal(10, 2)
+  attributionReason     AttributionReason    @map("attribution_reason")
+  attributionDate       DateTime             @map("attribution_date")
+  verificationStatus    VerificationStatus   @default(PENDING) @map("verification_status")
+  createdAt             DateTime             @default(now()) @map("created_at")
+
+  // Relations
+  salesActivity SalesActivity? @relation(fields: [salesActivityId], references: [id])
+  prospect      Prospect?      @relation(fields: [prospectId], references: [id])
+  patient       Patient?       @relation(fields: [patientId], references: [id])
+  consultation  Consultation?  @relation(fields: [consultationId], references: [id])
+  payment       Payment        @relation(fields: [paymentId], references: [id])
+  salesRep      User           @relation(fields: [salesRepId], references: [id])
+
+  @@map("revenue_attributions")
+}
+
+model ProspectConversion {
+  id              String            @id @default(cuid())
+  prospectId      String            @unique @map("prospect_id")
+  patientId       String?           @map("patient_id")
+  consultationId  String?           @map("consultation_id")
+  paymentId       String?           @map("payment_id")
+  conversionType  ConversionType    @map("conversion_type")
+  conversionDate  DateTime          @map("conversion_date")
+  salesRepId      String            @map("sales_rep_id")
+  estimatedValue  Decimal?          @map("estimated_value") @db.Decimal(10, 2)
+  actualValue     Decimal?          @map("actual_value") @db.Decimal(10, 2)
+  conversionNotes String?           @map("conversion_notes") @db.Text
+  status          ConversionStatus  @default(INITIATED)
+  nextSteps       Json?             @map("next_steps") // Array of strings
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  prospect     Prospect      @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  patient      Patient?      @relation(fields: [patientId], references: [id])
+  consultation Consultation? @relation(fields: [consultationId], references: [id])
+  payment      Payment?      @relation(fields: [paymentId], references: [id])
+  salesRep     User          @relation(fields: [salesRepId], references: [id])
+
+  @@map("prospect_conversions")
+}
+
+model CommercialPerformance {
+  id                  String   @id @default(cuid())
+  commercialId        String   @map("commercial_id")
+  month               Int      // 1-12
+  year                Int
+
+  // Métriques de performance
+  totalProspects      Int      @default(0) @map("total_prospects")
+  scheduledMeetings   Int      @default(0) @map("scheduled_meetings")
+  completedConsultations Int   @default(0) @map("completed_consultations")
+  quotesGenerated     Int      @default(0) @map("quotes_generated")
+  ordersReceived      Int      @default(0) @map("orders_received")
+  deliveredOrders     Int      @default(0) @map("delivered_orders")
+
+  // Métriques financières
+  totalQuotedValue    Decimal  @default(0) @map("total_quoted_value") @db.Decimal(10, 2)
+  totalOrderedValue   Decimal  @default(0) @map("total_ordered_value") @db.Decimal(10, 2)
+  totalDeliveredValue Decimal  @default(0) @map("total_delivered_value") @db.Decimal(10, 2)
+  commission          Decimal  @default(0) @map("commission") @db.Decimal(10, 2)
+
+  // Taux de conversion (calculés)
+  meetingConversionRate    Decimal? @map("meeting_conversion_rate") @db.Decimal(5, 2)
+  consultationConversionRate Decimal? @map("consultation_conversion_rate") @db.Decimal(5, 2)
+  orderConversionRate      Decimal? @map("order_conversion_rate") @db.Decimal(5, 2)
+  deliveryCompletionRate   Decimal? @map("delivery_completion_rate") @db.Decimal(5, 2)
+
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  commercial          User     @relation(fields: [commercialId], references: [id])
+
+  @@unique([commercialId, month, year])
+  @@map("commercial_performances")
+}
+
+model OrderTracking {
+  id                String          @id @default(cuid())
+  prospectId        String          @unique @map("prospect_id")
+  orderNumber       String?         @unique @map("order_number")
+  quotedAmount      Decimal?        @map("quoted_amount") @db.Decimal(10, 2)
+  orderedAmount     Decimal?        @map("ordered_amount") @db.Decimal(10, 2)
+
+  // Dates de suivi
+  quotedDate        DateTime?       @map("quoted_date")
+  orderedDate       DateTime?       @map("ordered_date")
+  productionDate    DateTime?       @map("production_date")
+  readyDate         DateTime?       @map("ready_date")
+  deliveredDate     DateTime?       @map("delivered_date")
+
+  // Détails technique
+  frameType         String?         @map("frame_type")
+  lensType          String?         @map("lens_type")
+  prescription      Json?           // Stockage des détails de prescription
+  specialRequests   String?         @db.Text @map("special_requests")
+
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  prospect          Prospect        @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@map("order_tracking")
+}
+
+// Enums
+enum UserRole {
+  admin
+  commercial
+  receptionist
+  doctor
+  cashier
+  technician
+  insurance_manager
+  accountant
+}
+
+enum ProspectStatus {
+  PROSPECT       @map("prospect")        // Nouveau prospect créé
+  SCHEDULED      @map("scheduled")       // Rendez-vous programmé
+  IN_CONSULTATION @map("in_consultation") // En consultation
+  COMPLETED      @map("completed")       // Consultation terminée
+  QUOTED         @map("quoted")          // Devis émis
+  ORDERED        @map("ordered")         // Commande passée
+  IN_PRODUCTION  @map("in_production")   // En production
+  READY          @map("ready")           // Prêt pour livraison
+  DELIVERED      @map("delivered")       // Livré
+  CANCELLED      @map("cancelled")       // Annulé
+  NO_SHOW        @map("no_show")         // Absence au RDV
+}
+
+enum ConsultationStatus {
+  SCHEDULED    @map("scheduled")
+  IN_PROGRESS  @map("in_progress")
+  COMPLETED    @map("completed")
+}
+
+enum ExamStatus {
+  ORDERED    @map("ordered")
+  COMPLETED  @map("completed")
+  PAID       @map("paid")
+}
+
+enum PaymentType {
+  CONSULTATION          @map("consultation")
+  EXAM                  @map("exam")
+  GLASSES               @map("glasses")
+  EXTERNAL_PRESCRIPTION @map("external_prescription")
+}
+
+enum PaymentStatus {
+  PENDING   @map("pending")
+  PARTIAL   @map("partial")
+  COMPLETED @map("completed")
+}
+
+enum InsuranceClaimStatus {
+  SUBMITTED  @map("submitted")
+  APPROVED   @map("approved")
+  REJECTED   @map("rejected")
+  PROCESSING @map("processing")
+}
+
+enum LensOrderStatus {
+  ORDERED       @map("ordered")
+  IN_PRODUCTION @map("in_production")
+  SHIPPED       @map("shipped")
+  RECEIVED      @map("received")
+  VERIFIED      @map("verified")
+  MOUNTED       @map("mounted")
+  READY         @map("ready")
+}
+
+enum AcquisitionSource {
+  DIRECT              @map("direct")
+  PROSPECT_CONVERSION @map("prospect_conversion")
+  REFERRAL            @map("referral")
+  WALK_IN             @map("walk_in")
+  ONLINE              @map("online")
+}
+
+enum ActivityType {
+  CALL      @map("call")
+  EMAIL     @map("email")
+  MEETING   @map("meeting")
+  FOLLOW_UP @map("follow_up")
+  DEMO      @map("demo")
+  PROPOSAL  @map("proposal")
+  CLOSURE   @map("closure")
+}
+
+enum ActivityOutcome {
+  SUCCESSFUL   @map("successful")
+  UNSUCCESSFUL @map("unsuccessful")
+  PENDING      @map("pending")
+  RESCHEDULED  @map("rescheduled")
+}
+
+enum AttributionReason {
+  DIRECT_SALE          @map("direct_sale")
+  PROSPECT_CONVERSION  @map("prospect_conversion")
+  FOLLOW_UP            @map("follow_up")
+  REFERRAL             @map("referral")
+}
+
+enum VerificationStatus {
+  PENDING   @map("pending")
+  VERIFIED  @map("verified")
+  DISPUTED  @map("disputed")
+}
+
+enum ConversionType {
+  DIRECT_PATIENT      @map("direct_patient")
+  CONSULTATION_BOOKED @map("consultation_booked")
+  PAYMENT_RECEIVED    @map("payment_received")
+  FULL_WORKFLOW       @map("full_workflow")
+}
+
+enum ConversionStatus {
+  INITIATED    @map("initiated")
+  IN_PROGRESS  @map("in_progress")
+  COMPLETED    @map("completed")
+  CANCELLED    @map("cancelled")
+}
+
+enum WorkflowStepType {
+  PATIENT_CREATED        @map("patient_created")
+  CONSULTATION_SCHEDULED @map("consultation_scheduled")
+  CONSULTATION_COMPLETED @map("consultation_completed")
+  PRESCRIPTION_CREATED   @map("prescription_created")
+  PRESCRIPTION_VALIDATED @map("prescription_validated")
+  LENS_ORDER_CREATED     @map("lens_order_created")
+  LENS_ORDER_RECEIVED    @map("lens_order_received")
+  GLASSES_READY          @map("glasses_ready")
+  PAYMENT_INITIATED      @map("payment_initiated")
+  PAYMENT_COMPLETED      @map("payment_completed")
+  PATIENT_NOTIFIED       @map("patient_notified")
+  GLASSES_DELIVERED      @map("glasses_delivered")
+}
+
+enum PatientWorkflowStatus {
+  PENDING      @map("pending")
+  IN_PROGRESS  @map("in_progress")
+  COMPLETED    @map("completed")
+  BLOCKED      @map("blocked")
+  CANCELLED    @map("cancelled")
+}
+
+model ArchivedReport {
+  id           String   @id @default(cuid())
+  reportId     String   @unique @map("report_id")
+  reportType   String   @map("report_type") // 'FINANCIAL_MONTHLY', 'LENS_ORDERS', etc.
+  periodMonth  Int      @map("period_month")
+  periodYear   Int      @map("period_year")
+  filePath     String   @map("file_path")
+  archiveDate  DateTime @map("archive_date")
+  metadata     Json?    @map("metadata")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("archived_reports")
+  @@index([reportType, periodYear, periodMonth])
+}
+
+enum ReportType {
+  FINANCIAL_MONTHLY @map("financial_monthly")
+  LENS_ORDERS      @map("lens_orders")
+  COMMERCIAL       @map("commercial")
+  INSURANCE        @map("insurance")
+}

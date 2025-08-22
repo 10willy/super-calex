@@ -1,0 +1,26 @@
+{
+  "database": {
+    "host": "localhost",
+    "port": 3306,
+    "database": "calex_optic",
+    "status": "CONNECTED"
+  },
+  "tables": {
+    "users": 0,
+    "patients": 0,
+    "consultations": 0,
+    "prescriptions": 0,
+    "payments": 0,
+    "suppliers": 0,
+    "lensOrders": 0,
+    "insuranceInfos": 0
+  },
+  "validation": {
+    "prismaConnection": "OK",
+    "schemaApplied": "OK",
+    "tablesValid": "OK",
+    "enumsValid": "OK"
+  },
+  "readyForProduction": true,
+  "generatedAt": "2025-08-22T00:02:26.603Z"
+}

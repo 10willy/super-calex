@@ -1,0 +1,44 @@
+{
+  "applicationName": "CALEX'OPTIC",
+  "version": "1.0.0",
+  "deploymentDate": "2025-08-21T15:08:18.672Z",
+  "database": {
+    "type": "MySQL",
+    "host": "localhost",
+    "port": 3306,
+    "database": "calex_optic",
+    "status": "CONNECTED"
+  },
+  "suppliers": [
+    {
+      "name": "SIVO",
+      "status": "ACTIVE",
+      "specialties": "Verres progressifs, Anti-reflet"
+    },
+    {
+      "name": "Verre en Franc",
+      "status": "ACTIVE",
+      "specialties": "Verres haute précision"
+    }
+  ],
+  "printConfiguration": {
+    "address": "Face Ecole de Police",
+    "phone": "696150429",
+    "status": "CONFIGURED"
+  },
+  "modules": {
+    "patients": "OPERATIONAL",
+    "consultations": "OPERATIONAL",
+    "prescriptions": "OPERATIONAL",
+    "workshop": "OPERATIONAL",
+    "payments": "OPERATIONAL",
+    "insurance": "OPERATIONAL",
+    "reports": "OPERATIONAL"
+  },
+  "credentials": {
+    "admin": "admin@calexoptic.com / calex2024",
+    "commercial": "commercial@calexoptic.com / calex2024",
+    "doctor": "doctor@calexoptic.com / calex2024",
+    "technician": "technician@calexoptic.com / calex2024"
+  }
+}

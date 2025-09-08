@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
 
 // Workflow step types
 export enum WorkflowStep {
@@ -62,7 +60,7 @@ export const createWorkflowStep = async (req: Request, res: Response) => {
     // Try database first, then fallback
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       console.warn('⚠️ Database not available for workflow step creation');
@@ -153,7 +151,7 @@ export const createWorkflowStep = async (req: Request, res: Response) => {
       error: 'Erreur interne du serveur'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 
@@ -164,7 +162,7 @@ export const getPatientWorkflow = async (req: Request, res: Response) => {
 
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       isDatabaseAvailable = false;
@@ -249,7 +247,7 @@ export const getPatientWorkflow = async (req: Request, res: Response) => {
       error: 'Erreur interne du serveur'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 
@@ -265,7 +263,7 @@ export const createCompletePatientJourney = async (req: Request, res: Response) 
 
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       isDatabaseAvailable = false;
@@ -390,7 +388,7 @@ export const createCompletePatientJourney = async (req: Request, res: Response) 
       error: 'Erreur lors de la création du parcours patient'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 
@@ -412,7 +410,7 @@ export const updateWorkflowStep = async (req: Request, res: Response) => {
 
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       isDatabaseAvailable = false;
@@ -456,7 +454,7 @@ export const updateWorkflowStep = async (req: Request, res: Response) => {
       error: 'Erreur interne du serveur'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 

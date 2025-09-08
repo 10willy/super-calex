@@ -1,7 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import prisma from '../lib/prisma';
 
 interface ReportsData {
   overview: OverviewStats;
@@ -81,7 +79,7 @@ export const getReportsData = async (req: Request, res: Response) => {
   try {
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       console.warn('⚠️ Database not available for reports, using mock data');
@@ -124,7 +122,7 @@ export const getReportsData = async (req: Request, res: Response) => {
       error: 'Erreur lors de la génération des rapports'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 
@@ -511,7 +509,7 @@ export const getActivityFeed = async (req: Request, res: Response) => {
   try {
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       isDatabaseAvailable = false;
@@ -567,7 +565,7 @@ export const getActivityFeed = async (req: Request, res: Response) => {
       error: 'Erreur lors de la récupération du flux d\'activité'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 
@@ -588,7 +586,7 @@ export const getSpecificReport = async (req: Request, res: Response) => {
 
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       isDatabaseAvailable = false;
@@ -625,7 +623,7 @@ export const getSpecificReport = async (req: Request, res: Response) => {
       error: 'Erreur lors de la génération du rapport spécifique'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 

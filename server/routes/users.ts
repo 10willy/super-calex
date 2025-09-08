@@ -1,9 +1,8 @@
 import { Request, Response } from 'express';
-import { PrismaClient, UserRole } from '@prisma/client';
+import prisma from '../lib/prisma';
+import { UserRole } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
 
 // Validation schemas
 const createUserSchema = z.object({

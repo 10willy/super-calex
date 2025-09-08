@@ -301,7 +301,7 @@ export interface Consultation {
   date: Date;
   medicalNotes: string;
   prescription?: Prescription;
-  examsOrdered?: Exam[];
+  exams?: Exam[];
   status: 'scheduled' | 'in_progress' | 'completed';
   createdAt: Date;
   updatedAt: Date;

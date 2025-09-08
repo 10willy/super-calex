@@ -8,10 +8,7 @@ const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8080';
 
 const ADMIN = { email: 'admin@calexoptic.com', password: 'Admin@2024!' };
 
-const json = (body) => ({
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body)
-});
+const json = (body) => ({ body: JSON.stringify(body) });
 
 async function req(path, opts = {}) {
   const url = `${BASE_URL}${path}`;

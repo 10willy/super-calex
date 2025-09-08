@@ -5,7 +5,8 @@ const prisma = new PrismaClient();
 
 export const dbUtils = {
   hashPassword: (password: string) => bcrypt.hashSync(password, 10),
-  comparePassword: (password: string, hash: string) => bcrypt.compareSync(password, hash),
+  comparePassword: (password: string, hash: string) =>
+    bcrypt.compareSync(password, hash),
 
   async healthCheck() {
     try {
@@ -37,22 +38,24 @@ export const dbUtils = {
 
       // Clear all tables
       for (const table of tableNames) {
-        await prisma.$executeRawUnsafe(`TRUNCATE TABLE \`${table.TABLE_NAME}\``);
+        await prisma.$executeRawUnsafe(
+          `TRUNCATE TABLE \`${table.TABLE_NAME}\``,
+        );
       }
 
       // Re-enable foreign key checks
       await prisma.$executeRaw`SET FOREIGN_KEY_CHECKS = 1`;
 
-      console.log('✅ Database reset completed');
+      console.log("✅ Database reset completed");
     } catch (error: any) {
-      console.error('❌ Database reset failed:', error.message);
+      console.error("❌ Database reset failed:", error.message);
       throw error;
     }
   },
 
   async disconnect() {
     await prisma.$disconnect();
-  }
+  },
 };
 
 export default prisma;

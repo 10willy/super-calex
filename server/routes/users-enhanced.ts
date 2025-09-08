@@ -1,17 +1,21 @@
-import { Request, Response } from 'express';
-import prisma from '../lib/prisma';
-import { UserRole } from '@prisma/client';
-import bcrypt from 'bcrypt';
-import { z } from 'zod';
+import { Request, Response } from "express";
+import prisma from "../lib/prisma";
+import { UserRole } from "@prisma/client";
+import bcrypt from "bcrypt";
+import { z } from "zod";
 
 // Validation schemas
 const createUserSchema = z.object({
-  email: z.string().email('Email invalide'),
-  firstName: z.string().min(1, 'Le prénom est requis'),
-  lastName: z.string().min(1, 'Le nom de famille est requis'),
-  role: z.nativeEnum(UserRole, { errorMap: () => ({ message: 'Rôle invalide' }) }),
-  password: z.string().min(6, 'Le mot de passe doit contenir au moins 6 caractères'),
-  isActive: z.boolean().optional()
+  email: z.string().email("Email invalide"),
+  firstName: z.string().min(1, "Le prénom est requis"),
+  lastName: z.string().min(1, "Le nom de famille est requis"),
+  role: z.nativeEnum(UserRole, {
+    errorMap: () => ({ message: "Rôle invalide" }),
+  }),
+  password: z
+    .string()
+    .min(6, "Le mot de passe doit contenir au moins 6 caractères"),
+  isActive: z.boolean().optional(),
 });
 
 // Enhanced create user with MySQL priority
@@ -21,26 +25,33 @@ export const createUserEnhanced = async (req: Request, res: Response) => {
     if (!validationResult.success) {
       return res.status(400).json({
         success: false,
-        error: 'Données invalides',
-        details: validationResult.error.errors
+        error: "Données invalides",
+        details: validationResult.error.errors,
       });
     }
 
-    const { email, firstName, lastName, role, password, isActive = true } = validationResult.data;
+    const {
+      email,
+      firstName,
+      lastName,
+      role,
+      password,
+      isActive = true,
+    } = validationResult.data;
 
     // Try database first, then fallback
     let isDatabaseAvailable = false;
     let dbError = null;
-    
+
     try {
       await prisma.$queryRaw`SELECT 1`;
       // Test connection with a simple query
       await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
-      console.log('✅ MySQL database available for user creation');
+      console.log("✅ MySQL database available for user creation");
     } catch (error) {
       dbError = error;
-      console.warn('⚠️ MySQL database not available:', error.message);
+      console.warn("⚠️ MySQL database not available:", error.message);
       isDatabaseAvailable = false;
     }
 
@@ -48,13 +59,14 @@ export const createUserEnhanced = async (req: Request, res: Response) => {
       try {
         // Check if user exists in database
         const existingUser = await prisma.user.findUnique({
-          where: { email }
+          where: { email },
         });
 
         if (existingUser) {
           return res.status(409).json({
             success: false,
-            error: 'Un utilisateur avec cet email existe déjà dans la base de données'
+            error:
+              "Un utilisateur avec cet email existe déjà dans la base de données",
           });
         }
 
@@ -70,7 +82,7 @@ export const createUserEnhanced = async (req: Request, res: Response) => {
             lastName,
             role,
             password: hashedPassword,
-            isActive
+            isActive,
           },
           select: {
             id: true,
@@ -80,40 +92,41 @@ export const createUserEnhanced = async (req: Request, res: Response) => {
             role: true,
             isActive: true,
             createdAt: true,
-            updatedAt: true
-          }
+            updatedAt: true,
+          },
         });
 
-        console.log(`✅ User successfully created in MySQL database: ${newUser.email}`);
+        console.log(
+          `✅ User successfully created in MySQL database: ${newUser.email}`,
+        );
 
         res.status(201).json({
           success: true,
-          message: '✅ Utilisateur créé avec succès dans la base de données MySQL',
+          message:
+            "✅ Utilisateur créé avec succès dans la base de données MySQL",
           user: newUser,
-          persistenceType: 'database',
-          isPermanent: true
+          persistenceType: "database",
+          isPermanent: true,
         });
         return;
-
       } catch (dbError) {
-        console.error('❌ MySQL error during user creation:', dbError);
+        console.error("❌ MySQL error during user creation:", dbError);
         // Fall back to mock storage if database fails
         isDatabaseAvailable = false;
       } finally {
-        
       }
     }
 
     // Fallback to temporary storage
     if (!isDatabaseAvailable) {
-      const { enhancedAuthUtils } = await import('../lib/auth.js');
+      const { enhancedAuthUtils } = await import("../lib/auth.js");
 
       // Check if user exists in fallback storage
       const existingUser = await enhancedAuthUtils.findUserWithPassword(email);
       if (existingUser) {
         return res.status(409).json({
           success: false,
-          error: 'Un utilisateur avec cet email existe déjà'
+          error: "Un utilisateur avec cet email existe déjà",
         });
       }
 
@@ -124,34 +137,36 @@ export const createUserEnhanced = async (req: Request, res: Response) => {
         lastName,
         role,
         isActive,
-        password
+        password,
       });
 
       console.log(`⚠️ User created in TEMPORARY storage: ${newUser.email}`);
-      console.log('💡 IMPORTANT: Démarrez MySQL pour une persistance permanente');
+      console.log(
+        "💡 IMPORTANT: Démarrez MySQL pour une persistance permanente",
+      );
 
       res.status(201).json({
         success: true,
-        message: '⚠️ Utilisateur créé en mode TEMPORAIRE',
+        message: "⚠️ Utilisateur créé en mode TEMPORAIRE",
         user: newUser,
-        persistenceType: 'temporary',
+        persistenceType: "temporary",
         isPermanent: false,
-        warning: '🚨 ATTENTION: Ces données sont TEMPORAIRES. Configurez MySQL pour la persistance permanente.',
+        warning:
+          "🚨 ATTENTION: Ces données sont TEMPORAIRES. Configurez MySQL pour la persistance permanente.",
         instructions: {
-          step1: 'Démarrez XAMPP Control Panel',
+          step1: "Démarrez XAMPP Control Panel",
           step2: 'Cliquez "Start" à côté de MySQL',
           step3: 'Vérifiez que MySQL affiche "Running"',
-          step4: 'Recréez vos utilisateurs pour la persistance'
-        }
+          step4: "Recréez vos utilisateurs pour la persistance",
+        },
       });
     }
-
   } catch (error) {
-    console.error('❌ Erreur lors de la création de l\'utilisateur:', error);
+    console.error("❌ Erreur lors de la création de l'utilisateur:", error);
     res.status(500).json({
       success: false,
-      error: 'Erreur interne du serveur',
-      details: error.message
+      error: "Erreur interne du serveur",
+      details: error.message,
     });
   }
 };
@@ -162,14 +177,14 @@ export const getUsersEnhanced = async (req: Request, res: Response) => {
     let isDatabaseAvailable = false;
     let users = [];
     let total = 0;
-    let dataSource = 'unknown';
+    let dataSource = "unknown";
 
     // Try database first
     try {
       await prisma.$queryRaw`SELECT 1`;
       await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
-      
+
       const dbUsers = await prisma.user.findMany({
         select: {
           id: true,
@@ -179,31 +194,29 @@ export const getUsersEnhanced = async (req: Request, res: Response) => {
           role: true,
           isActive: true,
           createdAt: true,
-          updatedAt: true
+          updatedAt: true,
         },
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: "desc" },
       });
 
       users = dbUsers;
       total = dbUsers.length;
-      dataSource = 'mysql';
+      dataSource = "mysql";
       console.log(`✅ Retrieved ${users.length} users from MySQL database`);
-
     } catch (dbError) {
-      console.warn('⚠️ MySQL not available, using fallback data');
+      console.warn("⚠️ MySQL not available, using fallback data");
       isDatabaseAvailable = false;
-      
+
       // Fallback to mock data
-      const { enhancedAuthUtils } = await import('../lib/auth.js');
-      const { mockDatabase } = await import('../lib/database.js');
+      const { enhancedAuthUtils } = await import("../lib/auth.js");
+      const { mockDatabase } = await import("../lib/database.js");
 
       users = mockDatabase.users || [];
       total = users.length;
-      dataSource = 'temporary';
+      dataSource = "temporary";
       console.log(`📋 Retrieved ${users.length} users from temporary storage`);
     } finally {
       if (isDatabaseAvailable) {
-        
       }
     }
 
@@ -213,23 +226,24 @@ export const getUsersEnhanced = async (req: Request, res: Response) => {
       total,
       dataSource,
       isPermanent: isDatabaseAvailable,
-      databaseStatus: isDatabaseAvailable ? 'connected' : 'disconnected',
-      warning: !isDatabaseAvailable ? 'Données temporaires - Configurez MySQL pour la persistance' : null,
+      databaseStatus: isDatabaseAvailable ? "connected" : "disconnected",
+      warning: !isDatabaseAvailable
+        ? "Données temporaires - Configurez MySQL pour la persistance"
+        : null,
       pagination: {
         page: 1,
         limit: total,
         total,
         totalPages: 1,
         hasNextPage: false,
-        hasPreviousPage: false
-      }
+        hasPreviousPage: false,
+      },
     });
-
   } catch (error) {
-    console.error('❌ Erreur lors de la récupération des utilisateurs:', error);
-    res.status(500).json({ 
+    console.error("❌ Erreur lors de la récupération des utilisateurs:", error);
+    res.status(500).json({
       success: false,
-      error: 'Erreur interne du serveur' 
+      error: "Erreur interne du serveur",
     });
   }
 };
@@ -245,24 +259,24 @@ export const getDatabaseStatus = async (req: Request, res: Response) => {
       await prisma.$queryRaw`SELECT 1`;
       await prisma.$queryRaw`SELECT VERSION() as version`;
       isDatabaseAvailable = true;
-      
+
       // Get database info
-      const [versionResult] = await prisma.$queryRaw`SELECT VERSION() as version` as any[];
-      const [dbResult] = await prisma.$queryRaw`SELECT DATABASE() as database_name` as any[];
-      
+      const [versionResult] =
+        (await prisma.$queryRaw`SELECT VERSION() as version`) as any[];
+      const [dbResult] =
+        (await prisma.$queryRaw`SELECT DATABASE() as database_name`) as any[];
+
       connectionInfo = {
         version: versionResult.version,
         database: dbResult.database_name,
-        host: 'localhost:3306',
-        status: 'connected'
+        host: "localhost:3306",
+        status: "connected",
       };
-
     } catch (dbError) {
       error = dbError.message;
       isDatabaseAvailable = false;
     } finally {
       if (isDatabaseAvailable) {
-        
       }
     }
 
@@ -270,26 +284,25 @@ export const getDatabaseStatus = async (req: Request, res: Response) => {
       success: true,
       database: {
         connected: isDatabaseAvailable,
-        type: 'MySQL',
+        type: "MySQL",
         connection: connectionInfo,
         error: error,
-        fallbackActive: !isDatabaseAvailable
+        fallbackActive: !isDatabaseAvailable,
       },
-      recommendations: isDatabaseAvailable ? 
-        ['✅ Base de données MySQL connectée et opérationnelle'] :
-        [
-          '❌ MySQL non accessible',
-          '1. Démarrez XAMPP Control Panel',
-          '2. Cliquez "Start" à côté de MySQL',
-          '3. Vérifiez que le port 3306 est libre',
-          '4. Consultez les logs XAMPP en cas d\'erreur'
-        ]
+      recommendations: isDatabaseAvailable
+        ? ["✅ Base de données MySQL connectée et opérationnelle"]
+        : [
+            "❌ MySQL non accessible",
+            "1. Démarrez XAMPP Control Panel",
+            '2. Cliquez "Start" à côté de MySQL',
+            "3. Vérifiez que le port 3306 est libre",
+            "4. Consultez les logs XAMPP en cas d'erreur",
+          ],
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
-      error: 'Erreur lors de la vérification de la base de données'
+      error: "Erreur lors de la vérification de la base de données",
     });
   }
 };
@@ -297,5 +310,5 @@ export const getDatabaseStatus = async (req: Request, res: Response) => {
 export default {
   createUserEnhanced,
   getUsersEnhanced,
-  getDatabaseStatus
+  getDatabaseStatus,
 };

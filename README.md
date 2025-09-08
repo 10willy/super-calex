@@ -70,6 +70,55 @@ npm run dev
 - **Admin** : `admin@calexoptic.com` / `Admin@2024!`
 - **Commercial** : `commercial@calexoptic.com` / `Commercial@2024!`
 
+## ✅ Vérification du Workflow (Conformité Prisma + MySQL)
+
+Cette application implémente un flux complet et conforme au schéma Prisma, avec stockage MySQL, pour:
+- Création Patient → Consultation → Prescription → Commande de verres → Examen → Paiement
+- Statuts atelier et dates automatiques (ex: RECEIVED → receivedDate)
+
+Prérequis (base):
+- MySQL démarré (XAMPP ou Docker), base calex_optic accessible
+- Prisma généré et schéma poussé
+
+Commandes:
+```bash
+npm run db:generate
+npm run db:push
+node scripts/e2e-crud-tests.mjs
+```
+
+Ce test E2E crée réellement en base:
+- Supplier, Patient, Consultation (avec doctorId), Prescription (champs yeux plats: rightSphere, ...), Lens Order, Exam, Payment
+- Puis relit chaque enregistrement (GET) pour valider la persistance.
+
+Principales routes utilisées (protégées par JWT):
+- POST /api/patients
+- POST /api/consultations
+- POST /api/prescriptions
+- POST /api/lens-orders
+- POST /api/exams
+- POST /api/payments
+- GET /api/consultations/:id, /api/prescriptions/:id, /api/exams/consultation/:id, /api/lens-orders/:id, /api/payments/:id
+
+Concordance Prisma (extraits):
+- Prescription: champs plats (rightSphere/leftSphere Decimal, rightAxis/leftAxis Int, frameType/lensType string)
+- LensOrder: cost Decimal, status enum (ORDERED..READY), dates: orderDate/expectedDelivery/receivedDate
+- Payment: amount/amountPaid/remainingAmount Decimal, status enum (PENDING/PARTIAL/COMPLETED)
+- Consultation: patientId/doctorId, date DateTime, status enum
+- Patient: acquisitionSource par défaut DIRECT
+
+Vérifications clés:
+- Types numériques convertis (parseFloat) pour DECIMAL
+- Dates ISO converties en Date
+- Contrainte unique et FK validées; transactions utilisées quand nécessaire (patient+assurance)
+- Statuts atelier mettent à jour les dates correspondantes
+
+Dépannage:
+```bash
+node scripts/check-database.js      # diagnostic MySQL
+curl http://localhost:8080/api/ping # santé serveur
+```
+
 ## 🧪 Tests et Validation
 
 ### Validation Automatique

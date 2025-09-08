@@ -101,11 +101,9 @@ async function main() {
   const token = await loginAdmin();
   console.log('🔐 Admin login OK');
 
-  const [supplierId, patientId] = await Promise.all([
-    createSupplier(token),
-    createPatient(token)
-  ]);
+  const supplierId = await createSupplier(token);
   console.log('🏭 Supplier OK:', supplierId);
+  const patientId = await createPatient(token);
   console.log('🧑‍⚕️ Patient OK:', patientId);
 
   const doctorId = await getDoctorId(token);

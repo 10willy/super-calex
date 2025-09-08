@@ -4,15 +4,15 @@
  */
 
 // User Roles
-export type UserRole = 
-  | 'admin'
-  | 'commercial'
-  | 'receptionist'
-  | 'doctor'
-  | 'cashier'
-  | 'technician'
-  | 'insurance_manager'
-  | 'accountant';
+export type UserRole =
+  | "admin"
+  | "commercial"
+  | "receptionist"
+  | "doctor"
+  | "cashier"
+  | "technician"
+  | "insurance_manager"
+  | "accountant";
 
 // User Interface
 export interface User {
@@ -44,7 +44,12 @@ export interface Patient {
   prospectId?: string; // Link to original prospect if converted
   salesRepId?: string; // Sales rep who converted this prospect
   conversionDate?: Date;
-  acquisitionSource: 'direct' | 'prospect_conversion' | 'referral' | 'walk_in' | 'online';
+  acquisitionSource:
+    | "direct"
+    | "prospect_conversion"
+    | "referral"
+    | "walk_in"
+    | "online";
   customerLifetimeValue?: number;
   totalRevenue?: number;
   lastVisitDate?: Date;
@@ -103,17 +108,17 @@ export interface SalesPerformance {
 
 // Types pour le workflow de statuts
 export type ProspectStatus =
-  | 'prospect'
-  | 'scheduled'
-  | 'in_consultation'
-  | 'completed'
-  | 'quoted'
-  | 'ordered'
-  | 'in_production'
-  | 'ready'
-  | 'delivered'
-  | 'cancelled'
-  | 'no_show';
+  | "prospect"
+  | "scheduled"
+  | "in_consultation"
+  | "completed"
+  | "quoted"
+  | "ordered"
+  | "in_production"
+  | "ready"
+  | "delivered"
+  | "cancelled"
+  | "no_show";
 
 // Interface pour les performances mensuelles des commerciaux
 export interface CommercialPerformance {
@@ -177,10 +182,17 @@ export interface SalesActivity {
   id: string;
   salesRepId: string;
   prospectId?: string;
-  activityType: 'call' | 'email' | 'meeting' | 'follow_up' | 'demo' | 'proposal' | 'closure';
+  activityType:
+    | "call"
+    | "email"
+    | "meeting"
+    | "follow_up"
+    | "demo"
+    | "proposal"
+    | "closure";
   description: string;
   duration?: number; // in minutes
-  outcome: 'successful' | 'unsuccessful' | 'pending' | 'rescheduled';
+  outcome: "successful" | "unsuccessful" | "pending" | "rescheduled";
   nextAction?: string;
   scheduledDate?: Date;
   completedDate: Date;
@@ -192,12 +204,28 @@ export interface SalesActivity {
 // Integration & Workflow Management
 export interface WorkflowIntegration {
   id: string;
-  sourceModule: 'prospects' | 'patients' | 'consultations' | 'payments' | 'insurance' | 'workshop';
-  targetModule: 'prospects' | 'patients' | 'consultations' | 'payments' | 'insurance' | 'workshop';
+  sourceModule:
+    | "prospects"
+    | "patients"
+    | "consultations"
+    | "payments"
+    | "insurance"
+    | "workshop";
+  targetModule:
+    | "prospects"
+    | "patients"
+    | "consultations"
+    | "payments"
+    | "insurance"
+    | "workshop";
   sourceRecordId: string;
   targetRecordId: string;
-  integrationType: 'conversion' | 'revenue_attribution' | 'workflow_automation' | 'cross_reference';
-  status: 'pending' | 'completed' | 'failed' | 'requires_action';
+  integrationType:
+    | "conversion"
+    | "revenue_attribution"
+    | "workflow_automation"
+    | "cross_reference";
+  status: "pending" | "completed" | "failed" | "requires_action";
   metadata?: Record<string, any>;
   createdAt: Date;
   updatedAt: Date;
@@ -209,13 +237,17 @@ export interface ProspectConversion {
   patientId?: string;
   consultationId?: string;
   paymentId?: string;
-  conversionType: 'direct_patient' | 'consultation_booked' | 'payment_received' | 'full_workflow';
+  conversionType:
+    | "direct_patient"
+    | "consultation_booked"
+    | "payment_received"
+    | "full_workflow";
   conversionDate: Date;
   salesRepId: string;
   estimatedValue?: number;
   actualValue?: number;
   conversionNotes?: string;
-  status: 'initiated' | 'in_progress' | 'completed' | 'cancelled';
+  status: "initiated" | "in_progress" | "completed" | "cancelled";
   nextSteps?: string[];
   createdAt: Date;
   updatedAt: Date;
@@ -230,9 +262,13 @@ export interface RevenueAttribution {
   salesRepId: string;
   attributionPercentage: number; // 0-100
   attributedAmount: number;
-  attributionReason: 'direct_sale' | 'prospect_conversion' | 'follow_up' | 'referral';
+  attributionReason:
+    | "direct_sale"
+    | "prospect_conversion"
+    | "follow_up"
+    | "referral";
   attributionDate: Date;
-  verificationStatus: 'pending' | 'verified' | 'disputed';
+  verificationStatus: "pending" | "verified" | "disputed";
   createdAt: Date;
 }
 
@@ -252,12 +288,23 @@ export interface WorkflowAutomation {
 
 export interface WorkflowCondition {
   field: string;
-  operator: 'equals' | 'not_equals' | 'greater_than' | 'less_than' | 'contains' | 'exists';
+  operator:
+    | "equals"
+    | "not_equals"
+    | "greater_than"
+    | "less_than"
+    | "contains"
+    | "exists";
   value: any;
 }
 
 export interface WorkflowAction {
-  type: 'create_record' | 'update_record' | 'send_notification' | 'assign_task' | 'trigger_integration';
+  type:
+    | "create_record"
+    | "update_record"
+    | "send_notification"
+    | "assign_task"
+    | "trigger_integration";
   module: string;
   parameters: Record<string, any>;
 }
@@ -301,32 +348,51 @@ export interface Consultation {
   date: Date;
   medicalNotes: string;
   prescription?: Prescription;
-  examsOrdered?: Exam[];
-  status: 'scheduled' | 'in_progress' | 'completed';
+  exams?: Exam[];
+  status: "scheduled" | "in_progress" | "completed";
   createdAt: Date;
   updatedAt: Date;
 }
 
-// Medical Prescription
+// Medical Prescription (aligned with Prisma)
 export interface Prescription {
   id: string;
   consultationId: string;
-  rightEye: EyeData;
-  leftEye: EyeData;
-  frameType?: string;
-  lensType?: string;
-  specialNotes?: string;
+  // Right Eye
+  rightSphere?: number | null;
+  rightCylinder?: number | null;
+  rightAxis?: number | null;
+  rightAddition?: number | null;
+  rightPrism?: number | null;
+  rightBase?: string | null;
+  // Left Eye
+  leftSphere?: number | null;
+  leftCylinder?: number | null;
+  leftAxis?: number | null;
+  leftAddition?: number | null;
+  leftPrism?: number | null;
+  leftBase?: string | null;
+  frameType?: string | null;
+  lensType?: string | null;
+  specialNotes?: string | null;
   createdAt: Date;
-}
-
-// Eye Data for Prescription
-export interface EyeData {
-  sphere: number;
-  cylinder: number;
-  axis: number;
-  addition?: number;
-  prism?: number;
-  base?: string;
+  // Backward compatibility for older components
+  rightEye?: {
+    sphere?: number | null;
+    cylinder?: number | null;
+    axis?: number | null;
+    addition?: number | null;
+    prism?: number | null;
+    base?: string | null;
+  };
+  leftEye?: {
+    sphere?: number | null;
+    cylinder?: number | null;
+    axis?: number | null;
+    addition?: number | null;
+    prism?: number | null;
+    base?: string | null;
+  };
 }
 
 // Medical Exams
@@ -336,7 +402,7 @@ export interface Exam {
   type: string;
   description: string;
   cost: number;
-  status: 'ordered' | 'completed' | 'paid';
+  status: "ordered" | "completed" | "paid";
   createdAt: Date;
 }
 
@@ -347,8 +413,8 @@ export interface Payment {
   amount: number;
   amountPaid: number;
   remainingAmount: number;
-  type: 'consultation' | 'exam' | 'glasses' | 'external_prescription';
-  status: 'pending' | 'partial' | 'completed';
+  type: "consultation" | "exam" | "glasses" | "external_prescription";
+  status: "pending" | "partial" | "completed";
   receiptUrl?: string;
   paymentDate?: Date;
   // Integration fields
@@ -369,7 +435,7 @@ export interface InsuranceClaim {
   proformaUrl: string;
   coverageAmount: number;
   approvalNumber?: string;
-  status: 'submitted' | 'approved' | 'rejected' | 'processing';
+  status: "submitted" | "approved" | "rejected" | "processing";
   submittedDate?: Date;
   processedDate?: Date;
   notes?: string;
@@ -386,7 +452,14 @@ export interface LensOrder {
   expectedDelivery?: Date;
   receivedDate?: Date;
   cost: number;
-  status: 'ordered' | 'in_production' | 'shipped' | 'received' | 'verified' | 'mounted' | 'ready';
+  status:
+    | "ordered"
+    | "in_production"
+    | "shipped"
+    | "received"
+    | "verified"
+    | "mounted"
+    | "ready";
   trackingNumber?: string;
   notes?: string;
   technicianId?: string;

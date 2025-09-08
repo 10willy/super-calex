@@ -1,0 +1,43 @@
+# Configuration MySQL pour CALEX'OPTIC - Développement
+
+[mysqld]
+# Configuration générale
+bind-address = 0.0.0.0
+default-authentication-plugin = mysql_native_password
+
+# Charset et collation
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+init-connect = 'SET NAMES utf8mb4'
+
+# Performance optimisée pour le développement
+innodb-buffer-pool-size = 128M
+innodb-log-file-size = 64M
+innodb-flush-log-at-trx-commit = 2
+innodb-file-per-table = 1
+
+# Mode SQL moins strict pour le développement
+sql-mode = STRICT_TRANS_TABLES
+
+# Logs (activés pour debug)
+general-log = 1
+general-log-file = /var/log/mysql/general.log
+log-error = /var/log/mysql/error.log
+slow-query-log = 1
+slow-query-log-file = /var/log/mysql/slow.log
+long-query-time = 1
+
+# Connexions
+max-connections = 50
+connect-timeout = 30
+wait-timeout = 3600
+interactive-timeout = 3600
+
+# Cache désactivé pour éviter les problèmes de développement
+query-cache-type = 0
+
+[mysql]
+default-character-set = utf8mb4
+
+[client]
+default-character-set = utf8mb4

@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
 
 // Enhanced patient creation with automatic workflow
 const createPatientWithWorkflowSchema = z.object({
@@ -68,7 +66,7 @@ export const createPatientWithWorkflow = async (req: Request, res: Response) => 
     // Try database first, then fallback
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
       console.log('✅ Database available for patient creation with workflow');
     } catch (dbError) {
@@ -212,7 +210,7 @@ export const createPatientWithWorkflow = async (req: Request, res: Response) => 
       error: 'Erreur lors de la création du patient avec workflow'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 
@@ -223,7 +221,7 @@ export const getPatientWithWorkflow = async (req: Request, res: Response) => {
 
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       isDatabaseAvailable = false;
@@ -340,7 +338,7 @@ export const getPatientWithWorkflow = async (req: Request, res: Response) => {
       error: 'Erreur lors de la récupération du patient'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 
@@ -357,7 +355,7 @@ export const completePatientJourney = async (req: Request, res: Response) => {
 
     let isDatabaseAvailable = false;
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
     } catch (dbError) {
       isDatabaseAvailable = false;
@@ -533,7 +531,7 @@ export const completePatientJourney = async (req: Request, res: Response) => {
       error: 'Erreur lors de la création du parcours patient complet'
     });
   } finally {
-    await prisma.$disconnect();
+    
   }
 };
 

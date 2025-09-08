@@ -62,7 +62,7 @@ export async function initializeDatabase() {
 
   const existingUsers = await prisma.user.findMany();
   if (existingUsers.length === 0) {
-    console.log("📥 Creating default users...");
+    console.log("📥 Creating default users with secure credentials...");
 
     const users = await prisma.user.createMany({
       data: [
@@ -72,7 +72,7 @@ export async function initializeDatabase() {
           lastName: "CALEX",
           role: "admin",
           isActive: true,
-          password: bcrypt.hashSync("admin123", 10),
+          password: bcrypt.hashSync("Admin@2024!", 10),
         },
         {
           email: "commercial@calexoptic.com",
@@ -80,7 +80,7 @@ export async function initializeDatabase() {
           lastName: "Laurent",
           role: "commercial",
           isActive: true,
-          password: bcrypt.hashSync("commercial123", 10),
+          password: bcrypt.hashSync("Commercial@2024!", 10),
         },
         {
           email: "doctor@calexoptic.com",
@@ -88,7 +88,7 @@ export async function initializeDatabase() {
           lastName: "Bernard",
           role: "doctor",
           isActive: true,
-          password: bcrypt.hashSync("doctor123", 10),
+          password: bcrypt.hashSync("Doctor@2024!", 10),
         },
         {
           email: "receptionist@calexoptic.com",
@@ -96,7 +96,7 @@ export async function initializeDatabase() {
           lastName: "Moreau",
           role: "receptionist",
           isActive: true,
-          password: bcrypt.hashSync("reception123", 10),
+          password: bcrypt.hashSync("Reception@2024!", 10),
         },
         {
           email: "technician@calexoptic.com",
@@ -104,7 +104,7 @@ export async function initializeDatabase() {
           lastName: "Dupont",
           role: "technician",
           isActive: true,
-          password: bcrypt.hashSync("tech123", 10),
+          password: bcrypt.hashSync("Tech@2024!", 10),
         },
         {
           email: "cashier@calexoptic.com",
@@ -112,7 +112,7 @@ export async function initializeDatabase() {
           lastName: "Tagne",
           role: "cashier",
           isActive: true,
-          password: bcrypt.hashSync("cashier123", 10),
+          password: bcrypt.hashSync("Cashier@2024!", 10),
         },
         {
           email: "insurance@calexoptic.com",
@@ -120,7 +120,15 @@ export async function initializeDatabase() {
           lastName: "Fokou",
           role: "insurance_manager",
           isActive: true,
-          password: bcrypt.hashSync("insurance123", 10),
+          password: bcrypt.hashSync("Insurance@2024!", 10),
+        },
+        {
+          email: "accountant@calexoptic.com",
+          firstName: "Claire",
+          lastName: "Mbida",
+          role: "accountant",
+          isActive: true,
+          password: bcrypt.hashSync("Account@2024!", 10),
         },
       ],
     });

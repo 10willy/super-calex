@@ -200,6 +200,7 @@ import {
   testConnection,
   getSyncReport
 } from "./routes/mysql-sync";
+import { resetAndInitialize, initializeOnly } from "./routes/system";
 
 export async function createServer() {
   const app = express();
@@ -591,6 +592,10 @@ export async function createServer() {
   app.get("/api/mysql-sync/verify", authenticate, authorize('admin'), auditAction('verify', 'mysql_integrity'), verifyIntegrity);
   app.get("/api/mysql-sync/test-connection", authenticate, authorize('admin'), auditAction('test', 'mysql_connection'), testConnection);
   app.get("/api/mysql-sync/report", authenticate, authorize('admin'), auditAction('generate_report', 'mysql_sync'), getSyncReport);
+
+  // System maintenance routes (admin only)
+  app.post("/api/system/reset", authenticate, authorize('admin'), auditAction('reset', 'system'), resetAndInitialize);
+  app.post("/api/system/initialize", authenticate, authorize('admin'), auditAction('initialize', 'system'), initializeOnly);
 
   // Action routes (protected)
   // Patient actions

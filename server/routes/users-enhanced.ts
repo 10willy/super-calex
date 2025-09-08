@@ -1,9 +1,8 @@
 import { Request, Response } from 'express';
-import { PrismaClient, UserRole } from '@prisma/client';
+import prisma from '../lib/prisma';
+import { UserRole } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
 
 // Validation schemas
 const createUserSchema = z.object({
@@ -34,7 +33,7 @@ export const createUserEnhanced = async (req: Request, res: Response) => {
     let dbError = null;
     
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       // Test connection with a simple query
       await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
@@ -101,7 +100,7 @@ export const createUserEnhanced = async (req: Request, res: Response) => {
         // Fall back to mock storage if database fails
         isDatabaseAvailable = false;
       } finally {
-        await prisma.$disconnect();
+        
       }
     }
 
@@ -167,7 +166,7 @@ export const getUsersEnhanced = async (req: Request, res: Response) => {
 
     // Try database first
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       await prisma.$queryRaw`SELECT 1`;
       isDatabaseAvailable = true;
       
@@ -204,7 +203,7 @@ export const getUsersEnhanced = async (req: Request, res: Response) => {
       console.log(`📋 Retrieved ${users.length} users from temporary storage`);
     } finally {
       if (isDatabaseAvailable) {
-        await prisma.$disconnect();
+        
       }
     }
 
@@ -243,7 +242,7 @@ export const getDatabaseStatus = async (req: Request, res: Response) => {
     let error = null;
 
     try {
-      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
       await prisma.$queryRaw`SELECT VERSION() as version`;
       isDatabaseAvailable = true;
       
@@ -263,7 +262,7 @@ export const getDatabaseStatus = async (req: Request, res: Response) => {
       isDatabaseAvailable = false;
     } finally {
       if (isDatabaseAvailable) {
-        await prisma.$disconnect();
+        
       }
     }
 

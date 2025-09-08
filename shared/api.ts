@@ -307,26 +307,28 @@ export interface Consultation {
   updatedAt: Date;
 }
 
-// Medical Prescription
+// Medical Prescription (aligned with Prisma)
 export interface Prescription {
   id: string;
   consultationId: string;
-  rightEye: EyeData;
-  leftEye: EyeData;
-  frameType?: string;
-  lensType?: string;
-  specialNotes?: string;
+  // Right Eye
+  rightSphere?: number | null;
+  rightCylinder?: number | null;
+  rightAxis?: number | null;
+  rightAddition?: number | null;
+  rightPrism?: number | null;
+  rightBase?: string | null;
+  // Left Eye
+  leftSphere?: number | null;
+  leftCylinder?: number | null;
+  leftAxis?: number | null;
+  leftAddition?: number | null;
+  leftPrism?: number | null;
+  leftBase?: string | null;
+  frameType?: string | null;
+  lensType?: string | null;
+  specialNotes?: string | null;
   createdAt: Date;
-}
-
-// Eye Data for Prescription
-export interface EyeData {
-  sphere: number;
-  cylinder: number;
-  axis: number;
-  addition?: number;
-  prism?: number;
-  base?: string;
 }
 
 // Medical Exams

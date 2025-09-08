@@ -329,6 +329,9 @@ export interface Prescription {
   lensType?: string | null;
   specialNotes?: string | null;
   createdAt: Date;
+  // Backward compatibility for older components
+  rightEye?: { sphere?: number | null; cylinder?: number | null; axis?: number | null; addition?: number | null; prism?: number | null; base?: string | null };
+  leftEye?: { sphere?: number | null; cylinder?: number | null; axis?: number | null; addition?: number | null; prism?: number | null; base?: string | null };
 }
 
 // Medical Exams
